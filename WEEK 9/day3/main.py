@@ -95,19 +95,11 @@ def print_tool_chain(plan: dict) -> None:
     """Visualize which agents have been activated."""
     agents = []
     if plan.get("requires_file_agent"):
-        agents.append("📄 File_Agent  [.txt / .csv]")
+        agents.append(" File_Agent  [.txt / .csv]")
     if plan.get("requires_db_agent"):
-        agents.append("🗄️  DB_Agent    [SQLite / SQL]")
+        agents.append("  DB_Agent    [SQLite / SQL]")
     if plan.get("requires_code_agent"):
-        agents.append("🐍 Code_Agent  [Python exec]")
-
-    print("\n  ┌─ TOOL-CHAIN EXECUTION ─────────────────────────────────────────┐")
-    print("  │                                                                  │")
-    print("  │   🎯 Orchestrator                                                │")
-    for agent in agents:
-        print(f"  │       └── {agent:<54}│")
-    print("  │                                                                  │")
-    print("  └──────────────────────────────────────────────────────────────────┘\n")
+        agents.append(" Code_Agent  [Python exec]")
 
 async def run_agent(
     tool_proxy: autogen.UserProxyAgent,
@@ -199,8 +191,7 @@ async def main() -> None:
         return
 
     # ── Fast path: pure code (no files or db) ────────────────────────────────
-    code_keywords = {"execute", "python", "run", "calculate", "compute", "fibonacci",
-                     "prime", "factorial", "sort", "reverse", "palindrome"}
+    code_keywords = {"execute", "python", "run", "calculate", "compute"}
     file_exts     = {".csv", ".txt", ".db"}
 
     is_pure_code = (
@@ -209,7 +200,7 @@ async def main() -> None:
     )
 
     if is_pure_code:
-        print("\n  ⚙️  Detected: Pure Code Task — routing directly to Code_Agent\n")
+        print("\n  Detected: Pure Code Task — routing directly to Code_Agent\n")
         code_output = await run_agent(tool_proxy, code_agent, user_query, "Code_Agent")
         print("\n" + "=" * 90)
         print("   FINAL ANSWER")
@@ -219,7 +210,6 @@ async def main() -> None:
         print("=" * 90 + "\n")
         return
 
-    # ── Step 1: Orchestrator decides routing ──────────────────────────────────
     print_section("STEP 1: ORCHESTRATOR — Routing Decision")
 
     orch_chat = await orch_proxy.a_initiate_chat(
@@ -230,7 +220,6 @@ async def main() -> None:
 
     raw_plan = orch_chat.summary or ""
 
-    # Parse JSON plan safely (strip markdown fences if present)
     try:
         clean = raw_plan.strip()
         # Strip ```json ... ``` or ``` ... ``` fences

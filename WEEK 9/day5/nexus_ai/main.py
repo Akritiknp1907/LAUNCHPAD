@@ -22,7 +22,6 @@ from tools.db_agent import run_sql_query, get_schema
 from tools.code_executor import execute_python_code
 from config import llm_config
 
-# Setup logging
 os.makedirs("logs", exist_ok=True)
 logging.basicConfig(
     filename="logs/nexus_system.log", 
@@ -49,20 +48,45 @@ groq_client = OpenAI(
     base_url=llm_config["config_list"][0]["base_url"]
 )
 
+
 def summarize_fact(query: str, response: str) -> str:
-    prompt = f"Extract a SINGLE factual conclusion from this interaction. If generic, return 'None'.\nUser: {query}\nSystem: {response}"
+    prompt = f"""
+        You are a memory extraction system.
+
+        Extract ONE useful, specific, reusable fact from the interaction.
+
+        RULES:
+        - Fact must help answer similar future queries
+        - Be specific, not generic
+        - If it's about code → describe what the code does
+        - If nothing useful → return EXACTLY: None
+
+        User Query:
+        {query}
+
+        System Response:
+        {response}
+        """
+
     try:
         resp = groq_client.chat.completions.create(
             model="llama-3.1-8b-instant",
             messages=[{"role": "user", "content": prompt}],
             temperature=0.1
         )
+
         fact = resp.choices[0].message.content.strip()
-        if fact.lower() != "none" and len(fact) > 5:
-            return fact
-    except:
-        pass
-    return None
+
+        if not fact or fact.lower() == "none":
+            return query.strip()   
+
+        if len(fact) < 10:
+            return query.strip()
+
+        return fact
+
+    except Exception as e:
+        return query.strip()
 
 
 async def run_worker(proxy: autogen.UserProxyAgent, agent: autogen.ConversableAgent, task: str, label: str) -> str:
@@ -76,6 +100,7 @@ async def run_worker(proxy: autogen.UserProxyAgent, agent: autogen.ConversableAg
             summary_method="reflection_with_llm",
             silent=True
         )
+
         # Dig into chat history to find real factual output, stripping out tool artifacts and TERMINATE signals
         valid_messages = []
         for msg in chat_result.chat_history:
@@ -115,7 +140,6 @@ async def main():
         is_termination_msg=lambda x: not x.get("tool_calls") and not x.get("function_call"),
     )
 
-    # Register execution logic to proxy
     tool_proxy.register_for_execution(name="read_file")(read_file)
     tool_proxy.register_for_execution(name="write_file")(write_file)
     tool_proxy.register_for_execution(name="list_files")(list_files)
@@ -123,7 +147,6 @@ async def main():
     tool_proxy.register_for_execution(name="get_schema")(get_schema)
     tool_proxy.register_for_execution(name="execute_python_code")(execute_python_code)
 
-    # Init memory
     memory_manager = MemoryManager("memory/long_term.db")
     vector_store = VectorMemory()
     last_output = ""
@@ -138,7 +161,7 @@ async def main():
         print("\n[System] Commencing Operations...\n")
         logger.info(f"User Query: {query}")
 
-        past_memories = vector_store.search_similar(query, k=2)
+        past_memories = vector_store.search_similar(query, k=1)
         memory_context = "\n".join([f"• {m['fact']}" for m in past_memories])
 
         if memory_context:
@@ -147,19 +170,20 @@ async def main():
             print(" No past relevant episodic memory found.")
 
         orch_prompt = f"""
-                User Request: {query}
+            User Request: {query}
 
-                Previous Output (Short-Term Memory):
-                {last_output}
+            Previous Output:
+            {last_output}
 
-                Past Context (Long-Term Memory):
-                {memory_context}
+            Past Context:
+            {memory_context}
 
-                If the user refers to "it", "this", or "previous output",
-                use the Previous Output section to resolve context.
+            Instructions:
+            - If the current query refers to "it", "this", or previous output, use the Previous Output.
+            - If the current query is unrelated, IGNORE the Previous Output completely.
 
-                Please formulate a comprehensive objective for the planner.
-                """
+            Now formulate a clear objective.
+            """
         
         orch_chat = await user_proxy.a_initiate_chat(
             recipient=orchestrator_agent,
@@ -186,6 +210,20 @@ async def main():
             tasks = {"researcher_task": "", "coder_task": "", "analyst_task": ""}
 
         q = query.lower()
+
+        #short term memory
+        if any(word in q for word in ["it", "this", "previous", "above"]):
+            if last_output:
+                query = f"""
+        User Query: {query}
+
+        Context (previous output):
+        {last_output}
+
+        Resolve the query using the context above.
+        """
+                logger.info("Context resolved using last_output")
+
         if "sample.db" in q or "database" in q or "sql" in q:
             tasks["coder_task"] = ""
             tasks["researcher_task"] = ""
@@ -194,9 +232,9 @@ async def main():
             tasks["researcher_task"] = ""
             tasks["analyst_task"] = ""
             if not tasks.get("coder_task"): tasks["coder_task"] = query
-        elif ".csv" in q or ".txt" in q or "file" in q or "summarize" in q or "read" in q or "append" in q or "write" in q:
-            tasks["coder_task"] = ""
+        elif ".csv" in q or ".txt" in q or "file" in q or "summarize" in q or "read" in q or "append" in q or "write" in q or "strategy" in q or "design" in q or "architecture" in q or "explain" in q or "plan" in q:
             tasks["analyst_task"] = ""
+            tasks["coder_task"] = ""
             tasks["researcher_task"] = query
         else:
             if not any(tasks.values()):
@@ -289,6 +327,7 @@ async def main():
         )
 
         final_output = rep_chat.summary
+        last_output = final_output
         print("\n==================================================")
         print(" FINAL REPORT")
         print("==================================================")

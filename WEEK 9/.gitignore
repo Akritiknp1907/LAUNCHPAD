@@ -30,7 +30,7 @@ day4/memory/faiss.index
 day4/memory/long_term.db
 
 day5/memory/
-day5/nexus_ai/memory/
+day5/nexus_ai/
 
 
 nexus_code_*.py

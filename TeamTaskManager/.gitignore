@@ -1,0 +1,15 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Environment variables — NEVER commit these
+.env
+.env.local
+.env.production
+
+# React build output
+frontend/build/
+
+# OS
+.DS_Store
+Thumbs.db

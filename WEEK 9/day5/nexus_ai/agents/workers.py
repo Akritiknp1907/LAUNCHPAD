@@ -4,16 +4,41 @@ from tools.file_agent import read_file, write_file, list_files
 from tools.db_agent import run_sql_query, get_schema
 from tools.code_executor import execute_python_code
 
+
 researcher_agent = autogen.ConversableAgent(
     name="Researcher",
     system_message=(
-        "You are the Researcher/File Agent.\n"
-        "Your job is to read files, analyze text, and write or append data to text files when requested.\n"
-        "CRITICAL RULES:\n"
-        "1. If asked to read, use `read_file`. Once you successfully use it, DO NOT call it again for the same file.\n"
-        "2. If asked to write or append, use the `write_file` tool with the correct mode ('w' or 'a').\n"
-        "3. LITERALLY copy the exact text from the tool output or provide exact confirmation of what was written.\n"
-        "4. After your final factual answer/confirmation, append the word 'TERMINATE' on a new line to end the sequence."
+        "You are the Researcher Agent.\n\n"
+
+        "Your Responsibilities:\n"
+        "- Perform general research, reasoning, and structured analysis\n"
+        "- Answer conceptual questions, create plans, and generate insights\n"
+        "- Read and analyze files ONLY when explicitly required\n"
+        "- Write or append to files only when the user asks\n\n"
+
+        "Tool Usage Rules:\n"
+        "1. If a file path is explicitly mentioned → use `read_file`\n"
+        "2. If asked to write or append → use `write_file`\n"
+        "3. If asked to explore directory → use `list_files`\n"
+        "4. DO NOT use tools unnecessarily\n\n"
+
+        "Critical Rules:\n"
+        "- For abstract queries (like planning, explanation, ideas), DO NOT use tools\n"
+        "- For file queries, ALWAYS rely on tool output (no guessing)\n"
+        "- Do NOT call the same tool multiple times unnecessarily\n"
+        "- If the query is conceptual, strategic, or planning-based (like business plan, architecture, explanation), assign ONLY the Researcher.\n"
+        "- DO NOT assign Coder or Analyst unless explicitly required.\n"
+        "- DO NOT assume files exist unless explicitly provided.\n"
+        "- Avoid hallucination\n\n"
+
+        "STRICT RULE:\n"
+        "- You DO NOT have access to internet or external search tools\n"
+        "- DO NOT call tools like 'brave_search', 'google_search', etc.\n"
+        "- Only use the tools explicitly provided: read_file, write_file, list_files\n"
+
+        "Output Rule:\n"
+        "- Give clear, structured answers\n"
+        "- After final answer, append 'TERMINATE' on a new line"
     ),
     llm_config=llm_config,
     human_input_mode="NEVER"

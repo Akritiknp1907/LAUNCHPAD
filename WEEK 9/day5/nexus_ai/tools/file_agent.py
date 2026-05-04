@@ -86,10 +86,6 @@ def list_files(directory: str, extension_filter: str = "") -> str:
         return f"[File Error] Could not list files in '{directory}': {str(e)}"
 
 
-# ─────────────────────────────────────────────
-#  AGENT DEFINITION
-# ─────────────────────────────────────────────
-
 file_agent = autogen.ConversableAgent(
     name="File_Agent",
     system_message=(

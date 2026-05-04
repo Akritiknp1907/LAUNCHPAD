@@ -69,10 +69,6 @@ def get_schema(db_path: str) -> str:
         return f"[DB Error] {str(e)}"
 
 
-# ─────────────────────────────────────────────
-#  AGENT DEFINITION
-# ─────────────────────────────────────────────
-
 db_agent = autogen.ConversableAgent(
     name="DB_Agent",
     system_message=(
@@ -106,10 +102,6 @@ db_agent = autogen.ConversableAgent(
     human_input_mode="NEVER",
 )
 
-
-# ─────────────────────────────────────────────
-#  TOOL REGISTRATION
-# ─────────────────────────────────────────────
 
 db_agent.register_for_llm(
     name="run_sql_query",

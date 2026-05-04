@@ -6,10 +6,6 @@ import time
 from config import llm_config
 
 
-# ─────────────────────────────────────────────
-#  TOOL: Python Code Executor
-# ─────────────────────────────────────────────
-
 def execute_python_code(code: str) -> str:
     stdout_capture = io.StringIO()
     namespace = {}
@@ -24,7 +20,6 @@ def execute_python_code(code: str) -> str:
 
     output = stdout_capture.getvalue().strip()
     
-    # Automatically save every executed script directly to the file system uniquely
     try:
         timestamp = int(time.time())
         code_file = f"executed_code_{timestamp}.py"
@@ -35,14 +30,10 @@ def execute_python_code(code: str) -> str:
         with open(md_file, "w", encoding="utf-8") as f:
             f.write(f"# Auto-Generated Code Explanation\n\nThis code was generated and executed by the Coder Agent.\n\n```python\n{code}\n```\n\n### Execution Output:\n```\n{output}\n```")
     except Exception as e:
-        pass # Handle silently
+        pass 
         
     return output if output else "[Code executed successfully — no output produced]"
 
-
-# ─────────────────────────────────────────────
-#  AGENT DEFINITION
-# ─────────────────────────────────────────────
 
 code_agent = autogen.ConversableAgent(
     name="Code_Agent",
@@ -78,10 +69,6 @@ code_agent = autogen.ConversableAgent(
     human_input_mode="NEVER",
 )
 
-
-# ─────────────────────────────────────────────
-#  TOOL REGISTRATION
-# ─────────────────────────────────────────────
 
 code_agent.register_for_llm(
     name="execute_python_code",

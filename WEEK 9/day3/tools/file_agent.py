@@ -2,7 +2,6 @@ import autogen
 import csv
 import os
 import json
-import io
 from config import llm_config
 
 def read_file(file_path: str) -> str:
